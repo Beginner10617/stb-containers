@@ -15,7 +15,7 @@ The goal of this project is to explore generic programming in C, understand the 
 ## Planned Containers
 
 - [ ] Queue - `queue`                                         
-- [ ] Dynamic array - `vector`                       
+- [x] Dynamic array - `vector`                       
 - [ ] Hash table - `unordered_map` / `unordered_set` 
 - [ ] Heap / priority queue `priority_queue`                        
 - [ ] Doubly linked list - `list`                    

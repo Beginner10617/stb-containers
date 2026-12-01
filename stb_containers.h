@@ -108,15 +108,62 @@ void sc_vector_destroy(sc_vector_t *vec){
 	assert(vec);
 	free(vec->arr);
 }
-/*
-// Queue
-typedef struct sc_queue_s sc_queue_t;
-void sc_queue_init(sc_queue_t *que, size_t elem_size);
-void sc_queue_enque(sc_queue_t *que, void *elem);
-void sc_queue_front(sc_queue_t *que, void *dst);
-void sc_queue_deque(sc_queue_t *que, void *dst);
-void sc_queue_destroy(sc_queue_t *que);
 
+// Queue
+struct sc_queue_s{
+	void *arr;
+	size_t cap, size, elem_size, head;
+};
+void sc_queue_init(sc_queue_t *que, size_t elem_size){
+	assert(que);
+	que->cap = 1;
+	que->size = 0;
+	que->elem_size = elem_size;
+	que->head = 0;
+	que->arr = malloc(que->elem_size * que->cap);
+	assert(que->arr);
+}
+void sc_queue_enque(sc_queue_t *que, void *elem){
+	assert(que);
+	if(que->size == que->cap){
+		size_t new_cap = 2 * que->cap;
+		void *tmp = malloc(que->elem_size * new_cap);
+		assert(tmp);
+		memcpy(
+			tmp, que->arr + que->head * que->elem_size,
+			que->elem_size * (que->cap - que->head)
+		);
+		if(que->head)
+		memcpy(
+			tmp + (que->cap - que->head) * que->elem_size,
+			que->arr, que->head * que->elem_size
+		);
+		free(que->arr);
+		que->arr = tmp;
+		que->cap = new_cap;
+	}
+	size_t index = (que->head + que->size) % que->cap;
+	memcpy(
+		que->arr + que->elem_size * index, 
+		elem, que->elem_size
+	);
+	que->size++;
+}
+void sc_queue_front(sc_queue_t *que, void *dst){
+	assert(que && dst);
+	memcpy(dst, que->arr + que->elem_size * que->head, que->elem_size);
+}
+void sc_queue_deque(sc_queue_t *que, void *dst){
+	assert(que && dst && que->size);
+	memcpy(dst, que->arr + que->elem_size * que->head, que->elem_size);
+	que->head = (que->head + 1) % que->cap;
+	que->size--;
+}
+void sc_queue_destroy(sc_queue_t *que){
+	free(que->arr);
+}
+
+/*
 // Stack
 typedef struct sc_stack_s sc_stack_t;
 void sc_stack_init(sc_stack_t *stk, size_t elem_size);

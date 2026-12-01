@@ -14,14 +14,14 @@ The goal of this project is to explore generic programming in C, understand the 
 
 ## Planned Containers
 
-- [ ] Queue - `queue`                                         
+- [x] Queue - `queue`                                         
 - [x] Dynamic array - `vector`                       
 - [ ] Hash table - `unordered_map` / `unordered_set` 
 - [ ] Heap / priority queue `priority_queue`                        
 - [ ] Doubly linked list - `list`                    
 - [ ] Deque / circular buffer                        
 - [ ] Balanced search tree - `map` / `set`           
-- [ ] Stack - `stack`                                          
+- [x] Stack - `stack`                                          
 - [ ] Bitset  `bitset`                                       
 
 Additional data structures and utilities may be added as the project evolves.

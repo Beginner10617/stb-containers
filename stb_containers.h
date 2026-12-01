@@ -163,15 +163,48 @@ void sc_queue_destroy(sc_queue_t *que){
 	free(que->arr);
 }
 
-/*
 // Stack
-typedef struct sc_stack_s sc_stack_t;
-void sc_stack_init(sc_stack_t *stk, size_t elem_size);
-void sc_stack_push(sc_stack_t *stk, void *src);
-void sc_stack_top(sc_stack_t *stk, void *dst);
-void sc_stack_pop(sc_stack_t *stk, void *dst);
-void sc_stack_destroy(sc_stack_t *stk);
+struct sc_stack_s{
+	void *arr;
+	size_t cap, size, elem_size;
+};
+void sc_stack_init(sc_stack_t *stk, size_t elem_size){
+	assert(stk);
+	stk->cap = 1;
+	stk->size = 0;
+	stk->elem_size = elem_size;
+	stk->arr = malloc(stk->elem_size * stk->cap);
+	assert(stk->arr);
+}
+void sc_stack_push(sc_stack_t *stk, void *src){
+	assert(stk && src);
+	if(stk->size == stk->cap){
+		size_t new_cap = stk->cap * 2;
+		void *tmp = realloc(stk->arr, new_cap * stk->elem_size);
+		assert(tmp);
+		stk->cap = new_cap;
+		stk->arr = tmp;
+	}
+	size_t index = stk->size;
+	memcpy(stk->arr + index * stk->elem_size, src, stk->elem_size);
+	stk->size++;
+}
+void sc_stack_top(sc_stack_t *stk, void *dst){
+	assert(stk && dst && stk->size);
+	size_t index = stk->size - 1;
+	memcpy(dst, stk->arr + index * stk->elem_size, stk->elem_size);
+}
+void sc_stack_pop(sc_stack_t *stk, void *dst){
+	assert(stk && dst && stk->size);
+	size_t index = stk->size - 1;
+	memcpy(dst, stk->arr + index * stk->elem_size, stk->elem_size);
+	stk->size--;
+}
+void sc_stack_destroy(sc_stack_t *stk){
+	free(stk->arr);
+}
 
+/*
 // Hash table - `unordered_map` / `unordered_set`
 typedef size_t (*HashFunc)(const void *key);
 typedef struct sc_hashmap_s sc_hashmap_t;

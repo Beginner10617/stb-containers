@@ -218,37 +218,10 @@ void sc_stack_destroy(sc_stack_t *stk){
 }
 
 // Hash table - `unordered_map` / `unordered_set`
-struct sc_hashmap_s{
-	void *buckets;
-	HashFunc hashFunc;
-	size_t bucket_count, size, key_size, elem_size;
-	float max_load_factor;
-};
+struct sc_hashmap_s{};
 void sc_hashmap_init(sc_hashmap_t *map, HashFunc func, size_t key_size,
-                     size_t elem_size){
-	assert(map);
-	map->bucket_count = 8;
-	map->size = 0;
-	map->hashFunc = func;
-	map->key_size = key_size;
-	map->elem_size = elem_size;
-	map->max_load_factor = 0.75;
-	size_t entry_size = key_size + elem_size + sizeof(void*);
-	map->buckets = malloc( entry_size * map->bucket_count );
-	assert(map->buckets);
-}
-void sc_hashmap_get(sc_hashmap_t *map, void *key, void *dst){
-	assert(map && key && dst);
-	size_t idx = map->hashFunc(key) % map->bucket_count;
-	size_t entry_size = map->key_size + map->elem_size + sizeof(void*);
-	void *head = (void*) ((char*)map->buckets + idx * entry_size);
-	while(head && memcmp(key, head, map->key_size)){
-		head = *(void**) ((char*) head + (entry_size - sizeof(void *)));
-	}
-	if(head) memcpy(dst, 
-	(void*) ((char*) head + map->key_size), 
-	map->elem_size);
-}
+                     size_t elem_size){}
+void sc_hashmap_get(sc_hashmap_t *map, void *key, void *dst){}
 void sc_hashmap_write(sc_hashmap_t *map, void *key, void *src);
 void sc_hashmap_destroy(sc_hashmap_t *map);
 

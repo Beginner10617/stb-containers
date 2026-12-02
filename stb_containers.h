@@ -47,6 +47,7 @@ typedef size_t (*HashFunc)(const void *key);
 typedef struct sc_hashmap_s sc_hashmap_t;
 void sc_hashmap_init(sc_hashmap_t *map, HashFunc func, size_t key_size,
                      size_t elem_size);
+void sc_hashmap_resize(sc_hashmap_t *map, size_t new_bucket_count);
 void sc_hashmap_get(sc_hashmap_t *map, void *key, void *dst);
 void sc_hashmap_write(sc_hashmap_t *map, void *key, void *src);
 void sc_hashmap_destroy(sc_hashmap_t *map);
@@ -85,24 +86,30 @@ void sc_vector_push_back(sc_vector_t *vec, void *src){
 		vec->arr = tmp;
 		vec->cap = new_cap;
 	}
-	memcpy(vec->arr + vec->size * vec->elem_size, src, vec->elem_size);
+	memcpy(
+	(void*) ((char*) vec->arr + vec->size * vec->elem_size), 
+	src, vec->elem_size);
 	vec->size++;
 }
 void sc_vector_pop_back(sc_vector_t *vec, void *dst){
 	assert(vec);
 	assert(vec->size);
 	vec->size--;
-	if(dst) memcpy(dst, vec->arr + vec->size * vec->elem_size, vec->elem_size);
+	if(dst) memcpy(dst, (void*) ((char*) vec->arr + vec->size * vec->elem_size), 
+		vec->elem_size);
 }
 void sc_vector_set(sc_vector_t *vec, void *src, size_t index){
 	assert(vec && src);
 	assert(vec->size > index);
-	memcpy(vec->arr + index * vec->elem_size, src, vec->elem_size);
+	memcpy(
+	(void*) ((char*) vec->arr + index * vec->elem_size), 
+	src, vec->elem_size);
 }
 void sc_vector_get(sc_vector_t *vec, void *dst, size_t index){
 	assert(vec && dst);
 	assert(vec->size > index);
-	memcpy(dst, vec->arr + index * vec->elem_size, vec->elem_size);
+	memcpy(dst, (void*) ((char*) vec->arr + index * vec->elem_size), 
+	vec->elem_size);
 }
 void sc_vector_destroy(sc_vector_t *vec){
 	assert(vec);
@@ -129,33 +136,34 @@ void sc_queue_enque(sc_queue_t *que, void *elem){
 		size_t new_cap = 2 * que->cap;
 		void *tmp = malloc(que->elem_size * new_cap);
 		assert(tmp);
-		memcpy(
-			tmp, que->arr + que->head * que->elem_size,
-			que->elem_size * (que->cap - que->head)
-		);
+		memcpy(tmp, 
+		(void*) ((char*) que->arr + que->head * que->elem_size),
+		que->elem_size * (que->cap - que->head));
 		if(que->head)
 		memcpy(
-			tmp + (que->cap - que->head) * que->elem_size,
-			que->arr, que->head * que->elem_size
-		);
+		(void*) ((char*) tmp + (que->cap - que->head) * que->elem_size),
+		que->arr, que->head * que->elem_size);
 		free(que->arr);
 		que->arr = tmp;
 		que->cap = new_cap;
 	}
 	size_t index = (que->head + que->size) % que->cap;
 	memcpy(
-		que->arr + que->elem_size * index, 
-		elem, que->elem_size
-	);
+	(void*) ((char*) que->arr + que->elem_size * index), 
+	elem, que->elem_size);
 	que->size++;
 }
 void sc_queue_front(sc_queue_t *que, void *dst){
 	assert(que && dst);
-	memcpy(dst, que->arr + que->elem_size * que->head, que->elem_size);
+	memcpy(dst, 
+	(void*) ((char*) que->arr + que->elem_size * que->head), 
+	que->elem_size);
 }
 void sc_queue_deque(sc_queue_t *que, void *dst){
 	assert(que && dst && que->size);
-	memcpy(dst, que->arr + que->elem_size * que->head, que->elem_size);
+	memcpy(dst, 
+	(void*) ((char*) que->arr + que->elem_size * que->head), 
+	que->elem_size);
 	que->head = (que->head + 1) % que->cap;
 	que->size--;
 }
@@ -186,34 +194,65 @@ void sc_stack_push(sc_stack_t *stk, void *src){
 		stk->arr = tmp;
 	}
 	size_t index = stk->size;
-	memcpy(stk->arr + index * stk->elem_size, src, stk->elem_size);
+	memcpy(
+	(void*) ((char*) stk->arr + index * stk->elem_size), 
+	src, stk->elem_size);
 	stk->size++;
 }
 void sc_stack_top(sc_stack_t *stk, void *dst){
 	assert(stk && dst && stk->size);
 	size_t index = stk->size - 1;
-	memcpy(dst, stk->arr + index * stk->elem_size, stk->elem_size);
+	memcpy(dst, 
+	(void*) ((char*) stk->arr + index * stk->elem_size), 
+	stk->elem_size);
 }
 void sc_stack_pop(sc_stack_t *stk, void *dst){
 	assert(stk && dst && stk->size);
 	size_t index = stk->size - 1;
-	memcpy(dst, stk->arr + index * stk->elem_size, stk->elem_size);
+	memcpy(dst, 
+	(void*) ((char*)stk->arr + index * stk->elem_size), stk->elem_size);
 	stk->size--;
 }
 void sc_stack_destroy(sc_stack_t *stk){
 	free(stk->arr);
 }
 
-/*
 // Hash table - `unordered_map` / `unordered_set`
-typedef size_t (*HashFunc)(const void *key);
-typedef struct sc_hashmap_s sc_hashmap_t;
+struct sc_hashmap_s{
+	void *buckets;
+	HashFunc hashFunc;
+	size_t bucket_count, size, key_size, elem_size;
+	float max_load_factor;
+};
 void sc_hashmap_init(sc_hashmap_t *map, HashFunc func, size_t key_size,
-                     size_t elem_size);
-void sc_hashmap_get(sc_hashmap_t *map, void *key, void *dst);
+                     size_t elem_size){
+	assert(map);
+	map->bucket_count = 8;
+	map->size = 0;
+	map->hashFunc = func;
+	map->key_size = key_size;
+	map->elem_size = elem_size;
+	map->max_load_factor = 0.75;
+	size_t entry_size = key_size + elem_size + sizeof(void*);
+	map->buckets = malloc( entry_size * map->bucket_count );
+	assert(map->buckets);
+}
+void sc_hashmap_get(sc_hashmap_t *map, void *key, void *dst){
+	assert(map && key && dst);
+	size_t idx = map->hashFunc(key) % map->bucket_count;
+	size_t entry_size = map->key_size + map->elem_size + sizeof(void*);
+	void *head = (void*) ((char*)map->buckets + idx * entry_size);
+	while(head && memcmp(key, head, map->key_size)){
+		head = *(void**) ((char*) head + (entry_size - sizeof(void *)));
+	}
+	if(head) memcpy(dst, 
+	(void*) ((char*) head + map->key_size), 
+	map->elem_size);
+}
 void sc_hashmap_write(sc_hashmap_t *map, void *key, void *src);
 void sc_hashmap_destroy(sc_hashmap_t *map);
 
+/*
 */
 #endif
 #endif
